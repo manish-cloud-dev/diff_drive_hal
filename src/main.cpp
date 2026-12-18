@@ -90,7 +90,7 @@ void switchMode(RobotMode newMode) {
 
 void setup() {
 #ifndef USE_ROS_COMMS
-    Serial.begin(115200);
+    Serial.begin(9600);
 #endif
 
     motorDriver.init();
@@ -103,6 +103,7 @@ void setup() {
         Serial.println(F("Calibrating Gyro (Keep Still)..."));
 #endif
         gyroPtr->init();
+        gyroPtr->resetYaw();
     }
 
     lastPacketMs = millis();
