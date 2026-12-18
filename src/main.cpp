@@ -2,6 +2,17 @@
 #include "board_config.h"
 #include "calibration.h"
 #include "types.h"
+
+// Include abstract HAL interfaces unconditionally so pointer types always exist
+#include "interfaces/IMotorDriver.h"
+#include "interfaces/IComms.h"
+#include "interfaces/IGyro.h"
+#include "interfaces/IDistanceSensor.h"
+
+#include "drivers/ModeButton.h"
+#include "kinematics/DiffDriveController.h"
+
+
 #include "drivers/ModeButton.h"
 #include "kinematics/DiffDriveController.h"
 
