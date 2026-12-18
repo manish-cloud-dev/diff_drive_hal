@@ -9,7 +9,7 @@
 bool MPU6050Gyro::init() {
     Wire.begin();
 #if defined(WIRE_HAS_TIMEOUT)
-    Wire.setWireTimeout(3000, true); // Prevent I2C lockups from motor EMI
+    Wire.setWireTimeout(3000, true); // Prevent I2C lockups from motor noise
 #endif
 
     Wire.beginTransmission(MPU_ADDR);
@@ -38,6 +38,8 @@ bool MPU6050Gyro::init() {
 
     if (validSamples > 0) {
         _gyroZOffset = static_cast<float>(sum) / validSamples;
+        _currentYaw = 0.0f;
+        _gyroZRate = 0.0f;
         _lastMicros = micros();
         return true;
     }
@@ -73,6 +75,9 @@ void MPU6050Gyro::update() {
     float dt = (now - _lastMicros) / 1000000.0f;
     _lastMicros = now;
 
+    // Guard against first-loop or I2C stall dt spikes
+    if (dt <= 0.0f || dt > 0.05f) return;
+
     bool ok = false;
     int16_t rawZ = readRawGyroZ(ok);
     if (!ok) return;
@@ -80,6 +85,7 @@ void MPU6050Gyro::update() {
     // 131.0 LSB/(deg/s) at default +-250 deg/s full-scale range
     _gyroZRate = (rawZ - _gyroZOffset) / 131.0f;
 
+    // Noise floor prevents stationary drift buildup
     if (fabs(_gyroZRate) > Calibration::GYRO_NOISE_FLOOR) {
         _currentYaw += _gyroZRate * dt;
     } else {
