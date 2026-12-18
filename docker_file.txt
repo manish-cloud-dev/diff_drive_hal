@@ -1,0 +1,51 @@
+FROM ubuntu:22.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+# 1. Install minimal dependencies (Python3, venv, git, locales)
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    git \
+    locales \
+    python3 \
+    python3-pip \
+    python3-venv
+
+
+
+# 2. Configure UTF-8 Locale (required by PlatformIO)
+RUN apt-get -y install locales
+RUN sed -i '/en_US.UTF-8/s/^# //g' /etc/locale.gen && locale-gen
+ENV LANG=en_US.UTF-8 \
+    LANGUAGE=en_US:en \
+    LC_ALL=en_US.UTF-8
+
+# 3. Install PlatformIO Core in an isolated virtual environment
+ENV PLATFORMIO_CORE_DIR=/opt/platformio
+RUN python3 -m venv /opt/pio-venv && \
+    /opt/pio-venv/bin/pip install --no-cache-dir --upgrade pip && \
+    /opt/pio-venv/bin/pip install --no-cache-dir platformio
+
+ENV PATH="/opt/pio-venv/bin:${PATH}"
+
+#WORKDIR /workspace
+
+RUN apt-get install -y sudo
+RUN addgroup --gid 1000 redzo
+RUN adduser --uid 1000 --gid 1000 --disabled-password --gecos "" redzo
+RUN echo 'redzo ALL=(ALL) NOPASSWD: ALL' >> /etc/sudoers
+RUN mkdir -p /opt/platformio && \
+    chown -R redzo:redzo /opt/platformio /opt/pio-venv
+
+# 4. Pre-install target MCU platforms, compilers, frameworks, and libraries
+RUN pio pkg install -g \
+    -p atmelavr \
+    -p raspberrypi \
+    -p espressif32 \
+    -p ststm32 \
+    -l "frankjoshua/Rosserial Arduino Library@^0.9.1"
+
+
+RUN rm -rf /var/lib/apt/lists/*
+
+USER redzo
